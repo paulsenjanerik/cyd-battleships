@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" font-family="system-ui, sans-serif">
+  <rect width="800" height="520" fill="#0b1020"/>
+  <text x="400" y="36" fill="#dfe6f5" font-size="20" font-weight="700" text-anchor="middle">Konsept 1 — «Laptop» per spiller (clamshell, 2 CYD)</text>
+
+  <!-- Sidevisning clamshell -->
+  <g transform="translate(60,90)">
+    <text x="160" y="-20" fill="#8fa3d0" font-size="13" text-anchor="middle">Sidevisning</text>
+    <!-- base -->
+    <path d="M40 300 L280 300 L300 330 L20 330 Z" fill="#2a3350" stroke="#4a5a8a" stroke-width="2"/>
+    <!-- lokk i ~100 grader -->
+    <path d="M40 300 L20 120 L44 112 L64 296 Z" fill="#2a3350" stroke="#4a5a8a" stroke-width="2"/>
+    <!-- skjerm i lokk (angrep, rød) -->
+    <rect x="30" y="130" width="26" height="160" rx="3" fill="#e03131" transform="rotate(-7 43 210)"/>
+    <!-- skjerm i base (forsvar, blå) -->
+    <rect x="90" y="284" width="140" height="12" rx="3" fill="#339af0"/>
+    <!-- hengsel -->
+    <circle cx="42" cy="300" r="8" fill="#4a5a8a"/>
+    <!-- labels -->
+    <text x="60" y="105" fill="#ff8787" font-size="12">ANGREP (i lokket, skrått for touch)</text>
+    <text x="240" y="280" fill="#74c0fc" font-size="12">FORSVAR (i basen)</text>
+    <!-- strømkabel bak -->
+    <path d="M20 330 C -10 360, 10 400, 60 400" stroke="#f08c00" stroke-width="4" fill="none"/>
+    <text x="-8" y="425" fill="#f08c00" font-size="11">USB-C inn bak + kabelkanal</text>
+  </g>
+
+  <!-- Frontvisning clamshell lukket/åpen -->
+  <g transform="translate(430,90)">
+    <text x="160" y="-20" fill="#8fa3d0" font-size="13" text-anchor="middle">Forside (åpen)</text>
+    <path d="M60 320 L60 140 L260 140 L260 320 Z" fill="none" stroke="#4a5a8a" stroke-width="2"/>
+    <rect x="76" y="156" width="168" height="120" rx="6" fill="#1a0d0d" stroke="#e03131" stroke-width="3"/>
+    <text x="160" y="222" fill="#ff8787" font-size="13" text-anchor="middle">⚔ ANGREP</text>
+    <rect x="76" y="284" width="168" height="28" rx="4" fill="#0d1a2e" stroke="#339af0" stroke-width="3"/>
+    <text x="160" y="303" fill="#74c0fc" font-size="11" text-anchor="middle">🛡 FORSVAR</text>
+    <!-- batteripakke-rom i base -->
+    <rect x="270" y="240" width="60" height="80" rx="6" fill="#14213d" stroke="#4a5a8a" stroke-dasharray="4 3"/>
+    <text x="300" y="285" fill="#8fa3d0" font-size="10" text-anchor="middle">powerbank-</text>
+    <text x="300" y="297" fill="#8fa3d0" font-size="10" text-anchor="middle">rom</text>
+  </g>
+
+  <text x="400" y="500" fill="#9aa7c7" font-size="12" text-anchor="middle">To clamshells — én per spiller. Print i PETG, print-in-place hengsel. CYD klikkes inn i ramme med spor.</text>
+</svg>

@@ -1,0 +1,515 @@
+* { box-sizing: border-box; }
+
+body {
+  background: #0b1020;
+  color: #dfe6f5;
+  font-family: system-ui, sans-serif;
+  margin: 16px;
+}
+
+h1 { font-size: 20px; margin: 0 0 4px; }
+.hint { font-size: 13px; color: #9aa7c7; margin: 0 0 14px; }
+
+.layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+
+#app {
+  display: flex;
+  gap: 28px;
+}
+
+.player-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.player-col h3 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #8fa3d0;
+  text-align: center;
+}
+
+.device { user-select: none; }
+
+.screen-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #8fa3d0;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+/* Simulerer CYD: 320x240 landscape */
+.screen {
+  position: relative;
+  width: 320px;
+  height: 240px;
+  background: #000;
+  border: 3px solid #2a3350;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Tydelig tema-forskjell: rødt angrep vs blått forsvar */
+.device.attack .screen {
+  border-color: #e03131;
+  box-shadow: 0 0 14px rgba(224, 49, 49, 0.4);
+}
+.device.fleet .screen {
+  border-color: #339af0;
+  box-shadow: 0 0 14px rgba(51, 154, 240, 0.4);
+}
+.device.attack .screen-label { color: #ff8787; }
+.device.fleet  .screen-label { color: #74c0fc; }
+
+.mode-badge {
+  position: absolute;
+  top: 3px; right: 5px;
+  z-index: 5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.device.attack .mode-badge { background: #e03131; color: #fff; }
+.device.fleet  .mode-badge { background: #339af0; color: #fff; }
+
+.status {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 20px;
+  line-height: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd24a;
+  padding-left: 4px;
+  padding-right: 64px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.device.attack .status { background: rgba(140, 22, 22, 0.6); }
+.device.fleet  .status { background: rgba(18, 52, 110, 0.6); }
+
+/* Vannfarge skiller også: angrep = fiolettaktig radar-vann, forsvar = blått hav */
+.device.attack .cell.water {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(200, 150, 255, 0.25), transparent 65%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, #2c1a5e 0%, #1c1145 65%, #120b30 100%);
+}
+.device.fleet .cell.water {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(130, 190, 255, 0.28), transparent 65%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, #17479c 0%, #0e2f6e 65%, #0a2352 100%);
+}
+
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.col-label {
+  position: absolute;
+  top: 26px;
+  width: 18px;
+  text-align: center;
+  font-size: 10px;
+  color: #8fa3d0;
+}
+.row-label {
+  position: absolute;
+  left: 8px;
+  height: 18px;
+  width: 14px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 10px;
+  color: #8fa3d0;
+}
+
+.grid {
+  position: absolute;
+  left: 30px;
+  top: 40px;
+  display: grid;
+  grid-template-columns: repeat(10, 18px);
+  grid-template-rows: repeat(10, 18px);
+  border: 1px solid #444;
+}
+
+.cell { width: 18px; height: 18px; border: 1px solid #1c2c4a; cursor: pointer; }
+
+/* Vann med tekstur: dypvannsgradient + bølgedasjer som driver sakte.
+   Fargen settes per rolle (se .device.attack/.fleet under). */
+.cell.water { animation: waveDrift 3.2s ease-in-out infinite; }
+@keyframes waveDrift {
+  0%, 100% { background-position: 0 0, 0 0, 0 0; }
+  50%      { background-position: 0 0, 5px 4px, 0 0; }
+}
+.cell.hit     { background: radial-gradient(circle at 40% 35%, #ff7b7b, #d21f1f 70%); }
+.cell.miss    { background: radial-gradient(circle at 40% 35%, #ffffff, #c9d2e2 75%); }
+.cell.pending { background: #ffd24a; }
+.cell.sunk    { background: radial-gradient(circle at 40% 35%, #ffa23e, #e06c00 75%); }
+
+/* Skip tegnes som skrog over rutenettet */
+.ships, .marks, .ghosts { position: absolute; inset: 0; pointer-events: none; }
+
+.grid { touch-action: none; }
+
+.ghost {
+  position: absolute;
+  width: 16px; height: 16px;
+  background: rgba(255, 210, 74, 0.4);
+  border: 1px dashed #ffd24a;
+}
+.ghost.bad {
+  background: rgba(224, 49, 49, 0.35);
+  border: 1px dashed #ff6b6b;
+}
+
+/* Skrog med ståltekstur: platedekk, sømmer og skyggelegging.
+   Hvert skip har egen fargetone (--hull-*). */
+.ship {
+  position: absolute;
+  height: 22px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.10) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, var(--hull-hi) 0%, var(--hull) 55%, var(--hull-lo) 100%);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.ship.ship-0 { --hull-hi: #dfe6f0; --hull: #a8b2c2; --hull-lo: #6f7a8c; } /* Carrier  - lys stål */
+.ship.ship-1 { --hull-hi: #aab2c2; --hull: #6f7787; --hull-lo: #454c59; } /* Battleship - mørk stål */
+.ship.ship-2 { --hull-hi: #d8bd8a; --hull: #9a7c58; --hull-lo: #5f4a30; } /* Cruiser  - tredekk */
+.ship.ship-3 { --hull-hi: #a9cbb8; --hull: #64907a; --hull-lo: #3a5a4c; } /* Submarine - grønn */
+.ship.ship-4 { --hull-hi: #eef1f6; --hull: #b8bfcc; --hull-lo: #828b9a; } /* Destroyer - nesten hvit */
+.ship.rot0 { clip-path: polygon(0 18%, 86% 18%, 100% 50%, 86% 82%, 0 82%); }
+.ship.rot1 { width: 22px; clip-path: polygon(18% 0, 82% 0, 82% 86%, 50% 100%, 18% 86%);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.10) 0 1px, transparent 1px 5px),
+    linear-gradient(90deg, var(--hull-hi) 0%, var(--hull) 55%, var(--hull-lo) 100%); }
+.ship.rot2 { clip-path: polygon(14% 18%, 100% 18%, 100% 82%, 14% 82%, 0 50%); }
+.ship.rot3 { width: 22px; clip-path: polygon(18% 14%, 50% 0, 82% 14%, 82% 100%, 18% 100%);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.10) 0 1px, transparent 1px 5px),
+    linear-gradient(90deg, var(--hull-hi) 0%, var(--hull) 55%, var(--hull-lo) 100%); }
+.ship.sunk {
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.35) 0 4px, transparent 4px 9px),
+    linear-gradient(180deg, #8c2f2f 0%, #5c1a1a 100%);
+  filter: drop-shadow(0 0 3px rgba(255, 60, 60, 0.5));
+}
+
+.mark {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.mark-hit  { background: #ff2222; border: 1px solid #ffb3b3; }
+.mark-miss { background: #fff; border: 1px solid #999; }
+
+/* Sidepanel */
+.side {
+  position: absolute;
+  left: 222px;
+  top: 24px;
+  width: 90px;
+  height: 208px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.banner {
+  color: #f08c00;
+  font-size: 10px;
+  font-weight: 700;
+  min-height: 22px;
+  line-height: 1.15;
+}
+
+.btn {
+  width: 90px;
+  height: 20px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #000;
+  cursor: pointer;
+}
+.btn.ship-opt { height: 16px; text-align: left; padding-left: 4px; }
+.btn-blue   { background: #4dabf7; }
+.btn-green  { background: #37b24d; }
+.btn-orange { background: #f08c00; height: 24px; font-size: 12px; }
+.btn-red    { background: #e03131; margin-top: auto; }
+.btn-grey   { background: #adb5bd; }
+.btn-ship   { background: #1b2a4a; color: #dfe6f5; border-color: #2a3350; }
+.btn-selected { background: #274472; color: #ffd24a; border-color: #ffd24a; }
+.btn-done   { background: #14351c; color: #37b24d; border-color: #37b24d; }
+.btn:disabled { opacity: 0.35; cursor: default; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+.go-text { color: #37b24d; font-size: 18px; font-weight: 800; }
+
+.logpanel {
+  width: 360px;
+  background: #111830;
+  border: 1px solid #2a3350;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.logpanel h2 { font-size: 13px; margin: 0 0 8px; color: #8fa3d0; }
+#log div { padding: 2px 0; border-bottom: 1px solid #1b2340; }
+#log b { color: #ffd24a; }
+
+/* kontrollpanel over skjermene */
+.controls { display: flex; gap: 16px; align-items: center; margin: 0 0 14px; font-size: 13px; color: #9aa7c7; }
+.controls .btn { width: auto; height: 28px; padding: 0 12px; margin: 0; }
+.controls input[type=range] { vertical-align: middle; width: 120px; }
+.side .stats { font-size: 10px; color: #8fa3d0; margin-top: 4px; }
+#log div.sync { opacity: 0.45; }
+#log .lost { color: #ff6b6b; font-weight: 700; }
+#log small { color: #6c7aa0; }
+
+/* ===== Visuell oppgradering ===== */
+.device .screen { transition: box-shadow .3s, border-color .3s; }
+.gloss { position: absolute; inset: 0; pointer-events: none; z-index: 20;
+  background: linear-gradient(125deg, rgba(255,255,255,.07) 0%, transparent 28%, transparent 72%, rgba(255,255,255,.03) 100%),
+  repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px); }
+.flash { position: absolute; inset: 0; pointer-events: none; z-index: 19; opacity: 0;
+  background: radial-gradient(circle, rgba(255,80,40,.0) 40%, rgba(255,40,20,.55) 100%); }
+.flash.go { animation: flashRed .7s ease-out; }
+@keyframes flashRed { 0% { opacity: 1; } 100% { opacity: 0; } }
+.screen.shake { animation: shake .45s; }
+@keyframes shake { 0%,100% { transform: translate(0); } 20% { transform: translate(-3px,2px); }
+  40% { transform: translate(3px,-2px); } 60% { transform: translate(-2px,-1px); } 80% { transform: translate(2px,1px); } }
+
+/* tur-indikator */
+.device.active .screen { border-color: #51cf66; animation: pulseGreen 1.2s ease-in-out infinite; }
+.device.waiting .screen { border-color: #ffd24a; box-shadow: 0 0 12px rgba(255,210,74,.5); }
+.device.underfire .screen { border-color: #ff6b6b; animation: pulseRed 1s ease-in-out infinite; }
+@keyframes pulseGreen { 0%,100% { box-shadow: 0 0 6px rgba(81,207,102,.4); } 50% { box-shadow: 0 0 22px rgba(81,207,102,.95); } }
+@keyframes pulseRed { 0%,100% { box-shadow: 0 0 6px rgba(255,80,80,.4); } 50% { box-shadow: 0 0 22px rgba(255,80,80,.95); } }
+.device.active .status { color: #b2f2bb; }
+/* Ingen :hover-hint — resistiv touch/stylus på CYD har ikke hover. Sikte-kors vises mens stylusen er nede. */
+.cell.aimline { box-shadow: inset 0 0 0 100px rgba(255,212,59,.13); }
+.cell.aim { outline: 2px solid #51cf66; outline-offset: -2px; box-shadow: inset 0 0 0 100px rgba(81,207,102,.45); position: relative; z-index: 2; }
+.cell.aim-bad { outline: 2px solid #ff6b6b; outline-offset: -2px; box-shadow: inset 0 0 0 100px rgba(255,80,80,.35); position: relative; z-index: 2; }
+.grid.armed { box-shadow: 0 0 8px rgba(81,207,102,.5); }
+
+/* dekk-detaljer */
+.feat { position: absolute; transform: translate(-50%, -50%); display: block; }
+.feat.turret { width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e9ecef, #495057); box-shadow: 0 1px 1px rgba(0,0,0,.6); }
+.feat.turret::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 2px;
+  background: #212529; transform: translateY(-50%); }
+.feat.bridge { width: 7px; height: 8px; border-radius: 2px;
+  background: linear-gradient(180deg, #f1f3f5, #868e96); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.feat.tower { width: 6px; height: 8px; border-radius: 3px;
+  background: linear-gradient(180deg, #ced4da, #495057); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.ship.sunk .feat { filter: grayscale(1) brightness(.5); }
+.ship { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+
+/* treff/bom-effekter */
+.mark.fresh { animation: markIn .35s ease-out; }
+@keyframes markIn { 0% { transform: translate(-50%,-50%) scale(3); opacity: 0; } 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+.mark-hit { box-shadow: 0 0 5px 1px rgba(255,90,30,.9); animation: ember 1.1s ease-in-out infinite alternate; }
+.mark-hit.fresh { animation: markIn .35s ease-out, ember 1.1s .35s ease-in-out infinite alternate; }
+@keyframes ember { from { box-shadow: 0 0 3px 0 rgba(255,90,30,.6); } to { box-shadow: 0 0 7px 2px rgba(255,170,40,1); } }
+.fx { position: absolute; border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.fx-boom { width: 10px; height: 10px; background: radial-gradient(circle, #fff7b0, #ff9d00 45%, rgba(255,60,0,0) 72%);
+  animation: boom .6s ease-out forwards; }
+@keyframes boom { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(4); opacity: 0; } }
+.fx-ripple { width: 8px; height: 8px; border: 2px solid rgba(255,255,255,.9); animation: ripple .8s ease-out forwards; }
+@keyframes ripple { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(3.2); opacity: 0; } }
+.cell.sunk.fresh, .cell.hit.fresh { animation: cellFlash .5s ease-out; }
+@keyframes cellFlash { 0% { filter: brightness(3); } 100% { filter: brightness(1); } }
+.cell.sunk { box-shadow: inset 0 0 6px rgba(255,200,80,.8); }
+
+/* banner */
+.banner { padding: 2px 3px; border-radius: 3px; border-left: 3px solid #f08c00; background: rgba(0,0,0,.35); }
+.banner.b-hit  { color: #ff8787; border-color: #ff6b6b; }
+.banner.b-miss { color: #dee2e6; border-color: #adb5bd; }
+.banner.b-sunk { color: #ffd43b; border-color: #fab005; background: rgba(120,60,0,.5); }
+.banner.pop { animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+
+/* flåteliste */
+.fleetlist { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.frow { display: flex; flex-direction: column; font-size: 8px; line-height: 9px; color: #ced4da; }
+.frow.sunk .fname { text-decoration: line-through; color: #ff8787; }
+.pips { display: flex; gap: 1px; }
+.pips u { width: 7px; height: 4px; background: #4c6a9c; border-radius: 1px; text-decoration: none; }
+.pips u.x { background: #e03131; box-shadow: 0 0 3px #ff6b6b; }
+
+/* knapper */
+.btn { box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 2px 3px rgba(0,0,0,.5); transition: transform .08s, filter .15s; }
+.btn:not(:disabled):hover { filter: brightness(1.15); }
+.btn:not(:disabled):active { transform: translateY(1px) scale(.97); }
+.btn.klar:not(:disabled) { animation: pulseBtn 1.2s ease-in-out infinite; }
+@keyframes pulseBtn { 0%,100% { box-shadow: 0 0 0 rgba(240,140,0,0); } 50% { box-shadow: 0 0 10px rgba(240,140,0,.9); } }
+
+/* game over */
+.overlay.win  { background: radial-gradient(circle, rgba(30,90,30,.85), rgba(0,0,0,.92)); }
+.overlay.lose { background: radial-gradient(circle, rgba(100,15,15,.85), rgba(0,0,0,.92)); }
+.go-title { font-size: 30px; font-weight: 900; letter-spacing: 3px; animation: titleIn .6s cubic-bezier(.2,1.6,.4,1) both; }
+.overlay.win .go-title { color: #ffd43b; text-shadow: 0 0 14px rgba(255,212,59,.9); }
+.overlay.lose .go-title { color: #ff6b6b; text-shadow: 0 0 14px rgba(255,80,80,.8); }
+.go-sub { font-size: 12px; color: #dee2e6; margin: 4px 0 10px; }
+@keyframes titleIn { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.overlay.win::before { content: "★ ★ ★"; position: absolute; top: 24px; color: #ffd43b; font-size: 18px; animation: twinkle 1s infinite alternate; }
+@keyframes twinkle { from { opacity: .3; } to { opacity: 1; } }
+
+/* ===== Rakettflyging, brann og synking ===== */
+.fire, .fxlayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fxlayer { z-index: 8; }
+.cell.pending { background: radial-gradient(circle, #ffe066 0 25%, #c92a2a 26% 40%, #ffd24a 41% 55%, #3b2a00 56%); animation: lockOn .4s ease-in-out infinite alternate; }
+@keyframes lockOn { from { filter: brightness(.8); } to { filter: brightness(1.6); } }
+.device.incoming .screen { border-color: #ff922b; animation: pulseRed .45s ease-in-out infinite; }
+
+.fx.rocket { width: 6px; height: 16px; border-radius: 0; background: none;
+  animation: rocketIn 1s cubic-bezier(.5,0,.9,.6) forwards; }
+@keyframes rocketIn {
+  from { transform: translate(-50%,-50%) translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(2); }
+  to   { transform: translate(-50%,-50%) translate(0, 0) rotate(var(--rot)) scale(.9); }
+}
+.rocket .rb { position: absolute; inset: 0; display: block;
+  background: linear-gradient(90deg, #868e96, #f8f9fa 50%, #868e96);
+  clip-path: polygon(50% 100%, 100% 72%, 100% 15%, 0 15%, 0 72%); }
+.rocket .rt { position: absolute; left: 1px; width: 4px; bottom: 100%; height: 22px; display: block;
+  background: linear-gradient(0deg, #ffd43b, #ff6b00 40%, rgba(255,60,0,0)); border-radius: 50% 50% 0 0;
+  animation: trail .12s infinite alternate; transform-origin: 50% 100%; }
+@keyframes trail { from { transform: scaleY(.8); } to { transform: scaleY(1.2); } }
+
+.fx-boom.big { width: 14px; height: 14px; animation: bigBoom .75s ease-out forwards; }
+@keyframes bigBoom { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(5.5); opacity: 0; } }
+.fx-bubble { width: 5px; height: 5px; border: 1px solid rgba(255,255,255,.8); animation: bubble 1.1s ease-out forwards; }
+@keyframes bubble { 0% { transform: translate(-50%,-50%) scale(.5); opacity: 1; } 100% { transform: translate(-50%,-250%) scale(1.4); opacity: 0; } }
+
+/* flammer og røyk – intensitet styres av --f (0..1) */
+.flame { position: absolute; width: 0; height: 0; --f: .5; }
+.flame::before { content: ""; position: absolute; left: 0; top: 0;
+  width: calc(5px + var(--f) * 8px); height: calc(7px + var(--f) * 13px);
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 85%, #fff4a8 0 18%, #ffb300 45%, #ff4d00 75%, rgba(255,40,0,0) 100%);
+  transform-origin: 50% 100%; transform: translate(-50%, -88%);
+  filter: drop-shadow(0 0 calc(var(--f) * 5px) #ff6a00);
+  animation: flicker .33s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes flicker {
+  from { transform: translate(-50%, -88%) scaleY(.85) skewX(-5deg); }
+  to   { transform: translate(-50%, -88%) scaleY(1.18) skewX(6deg); }
+}
+.flame::after { content: ""; position: absolute; left: 0; top: -8px; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(90,90,90,.85), rgba(40,40,40,0) 70%);
+  animation: smoke calc(2.4s - var(--f) * 1s) ease-out infinite; animation-delay: var(--d, 0s); opacity: 0; }
+@keyframes smoke {
+  0%   { transform: translate(-50%, 0) scale(.5); opacity: calc(var(--f) * .9); }
+  100% { transform: translate(-20%, -34px) scale(2.6); opacity: 0; }
+}
+.flame.smolder::before { display: none; }
+
+/* skade på skrog */
+.ship.dmg1 { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)) brightness(.92); }
+.ship.dmg2 { filter: drop-shadow(0 0 3px rgba(255,120,0,.7)) brightness(.78) sepia(.25); }
+.ship.dmg3 { filter: drop-shadow(0 0 5px rgba(255,90,0,.95)) brightness(.62) sepia(.4); animation: hullGlow .5s ease-in-out infinite alternate; }
+@keyframes hullGlow { from { filter: drop-shadow(0 0 3px rgba(255,90,0,.6)) brightness(.6) sepia(.4); } to { filter: drop-shadow(0 0 7px rgba(255,150,0,1)) brightness(.8) sepia(.4); } }
+
+/* synking: eksplosjoner, krenging og dykk under vann før vraket vises */
+.ship.sinking { --tilt: 7deg; transform-origin: 50% 50%; animation: sinkShip 2.4s ease-in forwards; }
+.ship.sinking.rot1, .ship.sinking.rot2 { --tilt: -7deg; }
+@keyframes sinkShip {
+  0%   { filter: drop-shadow(0 0 8px #ff9a00) brightness(2); transform: none; opacity: 1; }
+  25%  { filter: drop-shadow(0 0 6px #ff5a00) brightness(.8) sepia(.4); transform: translate(1px,-1px); }
+  45%  { transform: rotate(var(--tilt)) scale(1); opacity: 1; }
+  100% { filter: brightness(.35) saturate(.6); transform: rotate(calc(var(--tilt) * 2)) scale(.8, .55); opacity: .15; }
+}
+
+.screen.jolt { animation: jolt .25s; }
+@keyframes jolt { 0%,100% { transform: translate(0); } 30% { transform: translate(-1.5px,1px); } 65% { transform: translate(1.5px,-1px); } }
+
+/* ===== Layout v2: rutenettet først (22px celler), minimal tekst, ingen fast loggkolonne ===== */
+body { margin: 8px 12px; }
+.top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 6px; }
+.top h1 { font-size: 16px; margin: 0; }
+.top .controls { margin: 0; font-size: 12px; gap: 12px; }
+.top .controls .btn { height: 24px; font-size: 11px; }
+.layout { gap: 0; }
+#app { gap: 22px; }
+.player-col { gap: 6px; }
+.player-col h3 { font-size: 11px; letter-spacing: 3px; }
+.screen-label { font-size: 11px; margin-bottom: 2px; }
+
+.viewport { width: calc(324px * var(--k, 1)); height: calc(244px * var(--k, 1)); }
+.scaler { width: 324px; height: 244px; transform: scale(var(--k, 1)); transform-origin: 0 0; }
+.screen { box-sizing: content-box; width: 320px; height: 240px; border-width: 2px; border-radius: 6px; }
+
+.col-label { top: 2px; width: 22px; font-size: 10px; line-height: 14px; }
+.row-label { left: 0; width: 14px; height: 22px; line-height: 22px; }
+.grid { left: 14px; top: 16px; border: 0; grid-template-columns: repeat(10, 22px); grid-template-rows: repeat(10, 22px);
+  outline: 1px solid #4a5a88; }
+.cell { width: 22px; height: 22px; }
+.ghost { width: 20px; height: 20px; }
+.mark { width: 10px; height: 10px; }
+.fx-boom { width: 12px; height: 12px; }
+
+.mode-badge { display: none; }
+.status { left: 240px; top: 3px; right: auto; width: 77px; height: 30px; padding: 2px 4px; line-height: 12px;
+  font-size: 10px; white-space: normal; border-radius: 4px; display: flex; align-items: center; }
+.side { left: 240px; top: 37px; width: 77px; height: 200px; gap: 3px; }
+.btn { width: 100%; height: 20px; }
+.btn.ship-opt { height: 17px; font-size: 9px; }
+.btn-orange { height: 24px; }
+.banner { min-height: 0; font-size: 10px; padding: 2px 4px; }
+
+/* flåteliste uten tekst: kun skip-lengde som piller */
+.fname { display: none; }
+.fleetlist { gap: 4px; margin-top: 2px; }
+.pips { gap: 2px; }
+.pips u { width: 12px; height: 6px; border-radius: 2px; }
+.frow.sunk .pips u { background: #e03131; opacity: .6; }
+.side .stats { font-size: 11px; color: #adb5bd; margin: 2px 0 0; text-align: center; font-weight: 700; }
+.btn-red { height: 18px; }
+
+/* logg som skuffe på forespørsel */
+.logpanel { display: none; position: fixed; right: 12px; top: 48px; bottom: 12px; width: 380px; overflow: auto; z-index: 50; }
+body.show-log .logpanel { display: block; }
+.layout { justify-content: center; }
+
+/* ---- Maskinmotstander, poengtavle, statistikk ---- */
+.controls select { background: #1b2340; color: #dfe6f5; border: 1px solid #34406a; border-radius: 4px; font-size: 11px; padding: 2px 4px; }
+.score { font-weight: 700; color: #dfe6f5; padding: 2px 8px; border: 1px solid #34406a; border-radius: 12px; background: #141b33; }
+.score b { color: #ffd43b; font-size: 13px; }
+.linkbtn { background: none; border: 0; color: #8fa3d0; cursor: pointer; font-size: 12px; padding: 0 0 0 4px; }
+.linkbtn:hover { color: #fff; }
+.go-stats { font-size: 11px; color: #ced4da; margin: -4px 0 10px; text-align: center; line-height: 1.5; }
+
+/* Maskinens forsvarsskjerm skjules (du skal ikke se skipene dens) — klikk for å kikke */
+.player-col.cpu h3 { color: #ffa94d; }
+.player-col.cpu:not(.peek) .device.fleet .viewport { filter: blur(9px) brightness(.55); }
+.player-col.cpu .device.fleet { cursor: pointer; }
+.player-col.cpu:not(.peek) .device.fleet .screen-label::after { content: " · skjult (klikk for å kikke)"; color: #ffa94d; }
+.player-col.cpu.peek .device.fleet .screen-label::after { content: " · kikker 👀"; color: #ffa94d; }
+.player-col.cpu .device .grid { pointer-events: none; }
+
+/* «Ny» bekreftelse */
+.btn.armed { animation: armPulse .5s infinite alternate; }
+@keyframes armPulse { to { filter: brightness(1.5); } }

@@ -1,0 +1,14 @@
+# byggeresultater
+build/
+out/
+*.bin
+*.elf
+*.map
+# lokale hemmeligheter (WiFi lagres i enheten via WiFi-oppsett — aldri i koden)
+secrets.h
+# editor/OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+node_modules/

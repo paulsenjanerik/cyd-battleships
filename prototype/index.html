@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cyd-battleships prototype — 4 skjermer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <h1 title="Velg skip, dra på rutenettet i ønsket retning (eller trykk / Auto), deretter KLAR. Trykk på et plassert skip for å plukke det opp.">⚓ cyd-battleships</h1>
+    <div class="controls">
+      <label>Motstander
+        <select id="opponent">
+          <option value="human">2 spillere</option>
+          <option value="easy">🤖 Maskin — lett</option>
+          <option value="normal">🤖 Maskin — normal</option>
+          <option value="hard">🤖 Maskin — vanskelig</option>
+        </select>
+      </label>
+      <button id="demo" class="btn btn-green">▶ Auto-demo</button>
+      <button id="newall" class="btn btn-red">Ny runde</button>
+      <label>Pakketap <input id="loss" type="range" min="0" max="50" step="5" value="0"> <span id="loss-label">0 %</span></label>
+      <label><input id="sound" type="checkbox"> Lyd</label>
+      <label><input id="vibrate" type="checkbox" checked> Vibrasjon</label>
+      <button id="logbtn" class="btn btn-grey">Logg</button>
+      <span class="score" title="Seire denne økten (lagres i nettleseren)">P1 <b id="score1">0</b> – <b id="score2">0</b> P2
+        <button id="scorereset" class="linkbtn" title="Nullstill poengtavla">↺</button></span>
+    </div>
+  </div>
+  <div class="layout">
+    <div id="app"></div>
+    <div class="logpanel">
+      <h2>ESP-NOW logg</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+  <script src="ai.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
